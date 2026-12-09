@@ -1,5 +1,7 @@
 # AgentBlackBox
 
+[![CI](https://github.com/Shriyank-Reddy/AgentBlackBox/actions/workflows/ci.yml/badge.svg)](https://github.com/Shriyank-Reddy/AgentBlackBox/actions/workflows/ci.yml)
+
 **A tamper-evident flight recorder and policy firewall for AI agents: every tool call is checked against a YAML policy, tracked for data origin, watched for planted canary secrets, and written to a hash-chained log.**
 
 Everything here is a mock: no network, no paid APIs, no LLM, no real shell or filesystem access. "Agents" are scripted lists of tool calls, so every test and benchmark is deterministic and free.
