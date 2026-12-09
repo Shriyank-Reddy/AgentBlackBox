@@ -119,7 +119,8 @@ def test_forged_head_signature_detected(tmp_path):
 
 
 def test_missing_head_fails(tmp_path):
-    path, _ = make_trace(tmp_path)
+    path, rec = make_trace(tmp_path)
+    rec.close()  # Windows cannot delete a file that is still open
     path.with_name(path.name + ".head").unlink()
     res = verify_trace(path)
     assert not res.ok and any("head" in e.reason for e in res.errors)
