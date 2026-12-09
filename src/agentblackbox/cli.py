@@ -13,9 +13,18 @@ from .recorder import DEFAULT_HEAD_KEY, verify_trace
 COMMANDS = ("verify", "bench", "replay", "view", "demo")
 
 
-def _key() -> bytes:
+def _key(warn: bool = True) -> bytes:
+    """The HMAC key for head files: ``ABB_HEAD_KEY`` if set, else the public demo key."""
     env = os.environ.get("ABB_HEAD_KEY")
-    return env.encode() if env else DEFAULT_HEAD_KEY
+    if env:
+        return env.encode()
+    if warn:
+        print(
+            "warning: ABB_HEAD_KEY is not set; using the public demo key. Anyone can forge a "
+            "head signature with it. Set ABB_HEAD_KEY to a secret for real use.",
+            file=sys.stderr,
+        )
+    return DEFAULT_HEAD_KEY
 
 
 def cmd_verify(args: argparse.Namespace) -> int:

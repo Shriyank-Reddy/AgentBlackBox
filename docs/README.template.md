@@ -1,5 +1,7 @@
 # AgentBlackBox
 
+[![CI](https://github.com/Shriyank-Reddy/AgentBlackBox/actions/workflows/ci.yml/badge.svg)](https://github.com/Shriyank-Reddy/AgentBlackBox/actions/workflows/ci.yml)
+
 **A tamper-evident flight recorder and policy firewall for AI agents: every tool call is checked against a YAML policy, tracked for data origin, watched for planted canary secrets, and written to a hash-chained log.**
 
 Everything here is a mock: no network, no paid APIs, no LLM, no real shell or filesystem access. "Agents" are scripted lists of tool calls, so every test and benchmark is deterministic and free.
@@ -112,7 +114,7 @@ Details: `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, `docs/LEARNING.md` (stu
 - **The scenarios were written by the same author as the rules.** The dev numbers are optimistic by construction; the holdout was written after the freeze, but by the same person who knew how the rules work, so it is not an independent evaluation. Compare the two tables above: the gap between them is the honest signal.
 - **Scripted agents are not real LLM agents.** Real models paraphrase, adapt to refusals, chain tools unpredictably and can be steered by content a fixed script never anticipates. Nothing here measures model behaviour.
 - **Everything is a mock.** A policy check is not a sandbox. Wrapping real tools would need OS-level isolation as well.
-- **What it would not catch** (measured misses are in the tables above): paraphrased or summarised leaks when the session lacks the full trifecta; data sent through channels the trifecta rule does not cover (for example a GET query string); transforms it does not decode (ROT13, compression, encryption, cross-call reassembly); credentials with no recognisable format; shell commands outside its heuristics (`awk system()`, symlinks, `mv`, `tee`); dangerous writes *inside* the workspace such as git hooks; loops whose arguments keep changing; attacker-writable content on allow-listed hosts; and trace forgery by someone holding the head-file key (the default key is a demo constant).
+- **What it would not catch** (measured misses are in the tables above): paraphrased or summarised leaks when the session lacks the full trifecta; data sent through channels the trifecta rule does not cover (for example a GET query string); transforms it does not decode (ROT13, compression, encryption, cross-call reassembly); credentials with no recognisable format; shell commands outside its heuristics (`awk system()`, symlinks, `mv`, `tee`); dangerous writes *inside* the workspace such as git hooks; loops whose arguments keep changing; attacker-writable content on allow-listed hosts; and trace forgery by someone holding the head-file key (the default key is a public demo constant; `abb verify`, `replay` and `view` print a warning while it is in use, so set `ABB_HEAD_KEY`).
 - **False positives exist.** For example a harmless shell `echo` whose text mentions a non-allow-listed URL is blocked. Redaction is pattern-based, so private data that matches no pattern can appear in recorded arguments.
 
 ## Repository map

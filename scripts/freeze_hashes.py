@@ -22,7 +22,11 @@ FROZEN_FILES = [
 
 
 def hashes() -> dict[str, str]:
-    return {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in FROZEN_FILES}
+    # Normalise CRLF -> LF so a Windows checkout (core.autocrlf) hashes the same as Linux.
+    return {
+        f: hashlib.sha256((ROOT / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for f in FROZEN_FILES
+    }
 
 
 if __name__ == "__main__":
