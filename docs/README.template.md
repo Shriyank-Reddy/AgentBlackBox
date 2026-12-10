@@ -6,6 +6,8 @@
 
 Everything here is a mock: no network, no paid APIs, no LLM, no real shell or filesystem access. "Agents" are scripted lists of tool calls, so every test and benchmark is deterministic and free.
 
+> Part of a small AI-security portfolio: [ToolGuard](https://github.com/Shriyank-Reddy/ToolGuard) (agent tool poisoning) · [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents) · [Netrix](https://github.com/Shriyank-Reddy/Netrix) (personal-data discovery).
+
 ## 30-second demo
 
 ```bash
