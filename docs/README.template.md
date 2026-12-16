@@ -6,7 +6,11 @@
 
 Everything here is a mock: no network, no paid APIs, no LLM, no real shell or filesystem access. "Agents" are scripted lists of tool calls, so every test and benchmark is deterministic and free.
 
-> Part of a small AI-security portfolio: [ToolGuard](https://github.com/Shriyank-Reddy/ToolGuard) (agent tool poisoning) · [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents) · [Netrix](https://github.com/Shriyank-Reddy/Netrix) (personal-data discovery).
+> Part of a small AI-security portfolio: [ToolGuard](https://github.com/Shriyank-Reddy/ToolGuard) (agent tool poisoning) · [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents).
+
+**Review in 2 minutes:** [offline demo](#30-second-demo) · [benchmark methodology and results](#benchmark-results) · [architecture](#how-it-works) · [known limitations](#limitations-please-read)
+
+**Engineering evidence:** 165 scripted scenarios (150 development, 15 held-out), an enforced 85% test coverage gate, and deterministic replay. The frozen holdout detected 4/10 malicious scenarios and blocked 1/5 benign ones; it is a learning prototype, not a production security guarantee.
 
 ## 30-second demo
 
