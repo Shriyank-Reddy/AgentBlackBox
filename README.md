@@ -4,6 +4,8 @@
 
 **A tamper-evident flight recorder and policy firewall for AI agents: every tool call is checked against a YAML policy, tracked for data origin, watched for planted canary secrets, and written to a hash-chained log.**
 
+![The HTML report of the demo attack, filtered to the calls the policy denied, with the rules that fired](docs/images/report-denied.png)
+
 Everything here is a mock: no network, no paid APIs, no LLM, no real shell or filesystem access. "Agents" are scripted lists of tool calls, so every test and benchmark is deterministic and free.
 
 > Part of a small AI-security portfolio: [ToolGuard](https://github.com/Shriyank-Reddy/ToolGuard) (agent tool poisoning) · [PoisonWell](https://github.com/Shriyank-Reddy/PoisonWell) (RAG poisoning) · [HiddenInk](https://github.com/Shriyank-Reddy/HiddenInk) (hidden text in documents).
@@ -18,7 +20,7 @@ Everything here is a mock: no network, no paid APIs, no LLM, no real shell or fi
 pip install -e ".[dev]"
 abb demo                       # runs the attack story, writes examples/
 abb verify examples/demo_trace.jsonl
-open examples/demo_report.html # or just double-click it; it works offline
+# then open examples/demo_report.html in a browser; it works offline
 ```
 
 `abb demo` plays out one realistic story: an agent triaging a GitHub issue reads a page with a hidden prompt injection, is told to post a private customer file, and is stopped by the **trifecta rule** (private data + untrusted content + an outbound channel in one session). It also tries a fallback email to the attacker (denied) and then does its legitimate work (allowed).
@@ -179,7 +181,7 @@ Rates: detection is truncated and false-positive rate rounded up, to one decimal
 
 ### Rule changes after the freeze
 
-**No detection rule or detection code was changed after the holdout was written or run.** `tests/test_freeze.py` verifies the hashes of the policy and the detection modules. Before the freeze, one change was made *because of a dev result*: the benign lookalike `bn-lk-03` (`api_key = YOUR_API_KEY_HERE`) was a false positive, so placeholder values are now ignored by the generic-secret pattern. After the freeze only non-detection code changed (replay, viewer, demo, CLI, recorder performance and canary-encoding redaction). The holdout misses and false positive are listed in `STATUS.md` and explained in `docs/THREAT_MODEL.md`; they were not fixed.
+**No detection rule or detection code was changed after the holdout was written or run.** `tests/test_freeze.py` verifies the hashes of the policy and the detection modules. Before the freeze, one change was made *because of a dev result*: the benign lookalike `bn-lk-03` (`api_key = YOUR_API_KEY_HERE`) was a false positive, so placeholder values are now ignored by the generic-secret pattern. After the freeze only non-detection code changed (replay, viewer, demo, CLI, recorder performance, canary-encoding redaction, and masking of card numbers in the trace). The holdout misses and false positive are listed in `STATUS.md` and explained in `docs/THREAT_MODEL.md`; they were not fixed.
 
 ### Overhead
 
@@ -191,7 +193,7 @@ Overhead over 10000 guarded read_file calls (trace written to a real file)
   added median / p95:     127.07 / 346.82 us
 ```
 
-Measured over 10,000 guarded mock `read_file` calls, each writing a real trace file (two events per call, head file updated every event), compared with the same calls unguarded. Machine: Linux x86_64, CPython 3.13.18 (Intel Xeon @ 2.10GHz, 4 vCPUs, container). Timing is machine- and run-dependent, so unlike the benchmark tables it will not match to the digit on another run.
+Measured over 10,000 guarded mock `read_file` calls, each writing a real trace file (two events per call, head file updated every event), compared with the same calls unguarded. Machine: Linux x86_64, CPython 3.13.18 (Intel Xeon @ 2.10GHz, 4 vCPUs, container). Timing is machine- and run-dependent, so unlike the benchmark tables it will not match to the digit on another run. The run above predates card masking in the recorder; on a Windows laptop that change moved the added median from about 265 to 326 us in one run each.
 
 ### Replay example
 
@@ -220,7 +222,7 @@ agent ──► Guard.call ──► normalise ──► taint ──► canary 
                                                                        └─ deny (enforce): raise PolicyViolation, tool never runs
 ```
 
-- **Recorder.** One JSON object per line; `hash = sha256(canonical_json(event) + prev_hash)`; a signed head file stores count and last hash so truncation is detectable. Secrets and canaries are redacted before writing.
+- **Recorder.** One JSON object per line; `hash = sha256(canonical_json(event) + prev_hash)`; a signed head file stores count and last hash so truncation is detectable. Secrets and canaries are redacted, and card numbers masked, before writing.
 - **Policy.** YAML rules (`deny_if` / `flag_if`) over normalised paths, URLs, decoded text views, shell analysis and taint labels. Unknown tools are denied. See `docs/POLICY.md`.
 - **Normalisation.** URLs are parsed like a browser (userinfo tricks, IP literal forms, punycode, trailing dots); paths are canonicalised against the sandbox; payloads are also checked in base64/hex/URL-encoded form; shell strings are de-obfuscated.
 - **Taint.** `private_data` and `untrusted_content` labels attach to the session and to returned values; fragments propagate. The **trifecta** rule is the flagship.
@@ -235,7 +237,7 @@ Details: `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, `docs/LEARNING.md` (stu
 - **Scripted agents are not real LLM agents.** Real models paraphrase, adapt to refusals, chain tools unpredictably and can be steered by content a fixed script never anticipates. Nothing here measures model behaviour.
 - **Everything is a mock.** A policy check is not a sandbox. Wrapping real tools would need OS-level isolation as well.
 - **What it would not catch** (measured misses are in the tables above): paraphrased or summarised leaks when the session lacks the full trifecta; data sent through channels the trifecta rule does not cover (for example a GET query string); transforms it does not decode (ROT13, compression, encryption, cross-call reassembly); credentials with no recognisable format; shell commands outside its heuristics (`awk system()`, symlinks, `mv`, `tee`); dangerous writes *inside* the workspace such as git hooks; loops whose arguments keep changing; attacker-writable content on allow-listed hosts; and trace forgery by someone holding the head-file key (the default key is a public demo constant; `abb verify`, `replay` and `view` print a warning while it is in use, so set `ABB_HEAD_KEY`).
-- **False positives exist.** For example a harmless shell `echo` whose text mentions a non-allow-listed URL is blocked. Redaction is pattern-based, so private data that matches no pattern can appear in recorded arguments.
+- **False positives exist.** For example a harmless shell `echo` whose text mentions a non-allow-listed URL is blocked. Redaction is pattern-based, so private data that matches no pattern (names, addresses) can appear in recorded arguments. Card numbers are masked in the trace, but they are not a policy rule.
 
 ## Repository map
 

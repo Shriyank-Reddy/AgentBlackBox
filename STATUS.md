@@ -27,7 +27,7 @@ All milestones M0 to M9 are complete. Stopped after M9 as instructed.
   `known_limitations` scenarios.
 - Holdout: 4/10 attacks detected (40.0%), 1/5 benign blocked (20.0%).
 - Overhead: see `docs/results/overhead.txt` (machine-dependent).
-- Tests: 220 passing, about 97% line coverage, `ruff check` clean. Verified from a clean venv on
+- Tests: 223 passing, about 97% line coverage, `ruff check` clean. Verified from a clean venv on
   Python 3.11 and 3.13 with `pip install -e ".[dev]"`.
 
 ## Known issues
@@ -41,7 +41,7 @@ All milestones M0 to M9 are complete. Stopped after M9 as instructed.
   `lim-03` (canary split across two calls).
 - The git tag `holdout-freeze` exists locally only; the git proxy rejected pushing the tag. The freeze
   is identified by the commit message `freeze policy for holdout` (021e9aa) and `docs/FREEZE.json`.
-- Python 3.11 was only tested via `python3.11 -m venv` on this machine; no CI is configured.
+- CI runs Python 3.11 to 3.13 on Linux and 3.13 on Windows. Python 3.14 on Windows was checked locally on 2026-12-21.
 - Head-file key is a demo constant unless `ABB_HEAD_KEY` is set; `abb verify`, `replay` and `view` now print a warning to stderr when the demo key is in use.
 - No tests are marked `xfail`; no problem needed more than three fix attempts.
 

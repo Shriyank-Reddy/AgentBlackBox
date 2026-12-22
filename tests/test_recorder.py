@@ -201,3 +201,24 @@ def test_placeholder_assignments_are_not_secrets():
     assert not find_secrets("Set api_key = YOUR_API_KEY_HERE in your config file.")
     assert not find_secrets('password: "<your-password-here>"')
     assert find_secrets("api_key = Zx81QpLm20aBc9d")
+
+
+def test_card_numbers_are_masked_in_args_and_results():
+    rec = Recorder(None, "s")
+    text = "Alice,4111-1111-1111-1111 Bob,4000 0566 5566 5556"
+    ev = rec.append(kind="call", tool="http_post", args={"body": text}, decision="deny")
+    assert ev["args"]["body"] == "Alice,[card ending 1111] Bob,[card ending 5556]"
+    assert "4111" not in rec.summarize(text)["preview"]
+
+
+def test_long_numbers_that_are_not_cards_are_kept():
+    rec = Recorder(None, "s")
+    for text in ("order 4111111111111112", "2026-12-21 10:30:00", "id 1234567890123456"):
+        assert rec.redact(text) == text
+
+
+def test_secret_crossing_the_preview_cut_does_not_leak():
+    rec = Recorder(None, "s", preview_chars=60)
+    preview = rec.summarize("x" * 49 + " " + AWS + " tail")["preview"]
+    assert "AKIA" not in preview
+    assert len(preview) <= 60

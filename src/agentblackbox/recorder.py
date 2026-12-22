@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,19 @@ from .secrets import marker, redact_text
 GENESIS_HASH = "0" * 64
 DEFAULT_HEAD_KEY = b"agentblackbox-demo-head-key"  # demo only; see docs/THREAT_MODEL.md
 MAX_STR = 4000
+
+# 13-19 digits, optionally split by single spaces or hyphens; confirmed with a Luhn check.
+_CARD = re.compile(r"(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])")
+
+
+def _mask_card(m: re.Match[str]) -> str:
+    digits = [int(c) for c in m.group(0) if c.isdigit()]
+    doubled = [d * 2 - 9 if d > 4 else d * 2 for d in digits[-2::-2]]
+    if (sum(digits[-1::-2]) + sum(doubled)) % 10:
+        return m.group(0)
+    # Deliberately not a [REDACTED:...] marker: replay reads those as "the policy saw a secret
+    # here", and card numbers are masked for storage only. They are not a policy rule.
+    return f"[card ending {''.join(map(str, digits[-4:]))}]"
 
 
 def canonical_json(obj: Any) -> str:
@@ -85,6 +99,7 @@ class Recorder:
             s = redact_text(value, self.canaries)
             for needle, repl in self._canary_needles:
                 s = s.replace(needle, repl)
+            s = _CARD.sub(_mask_card, s)
             if len(s) <= MAX_STR:
                 return s
             return s[:MAX_STR] + f"...[truncated {len(s) - MAX_STR} chars]"
@@ -100,7 +115,8 @@ class Recorder:
         return {
             "len": len(text),
             "sha256": hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()[:16],
-            "preview": self.redact(text[: self.preview_chars]),
+            # Redact before cutting: a secret that crosses the cut would no longer match.
+            "preview": self.redact(text[:MAX_STR])[: self.preview_chars],
         }
 
     # -- writing -----------------------------------------------------------
